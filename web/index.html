@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schoonschip</title>
+<style>
+@font-face{font-family:"Barlow Semi Condensed";font-weight:400;src:url(/static/fonts/barlow-semi-condensed-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;src:url(/static/fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;src:url(/static/fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
+:root{--bg:#050d1c;--bg2:#081733;--paneel:#0a1a36;--paneel2:#0d2147;--rand:#1c4f9c;--glow:#2e86ff;
+--tekst:#e8f0ff;--zacht:#8ea6cc;--accent:#2e86ff;--or:#ff9a1f;--or2:#ffb84d;
+--goed:#2fd36b;--let:#ffb020;--slecht:#ff4d4d;--paars:#b39dff;--r:12px}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--tekst);font-family:"Barlow Semi Condensed","Segoe UI",Arial,sans-serif;font-size:15px;
+background:radial-gradient(1200px 600px at 50% -200px,#12306a 0,transparent 70%),linear-gradient(180deg,var(--bg2),var(--bg));background-attachment:fixed}
+a{color:var(--or2)}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px}
+.anker{width:58px;height:58px;display:grid;place-items:center;font-size:32px;border:1px solid var(--rand);border-radius:12px;
+background:linear-gradient(180deg,#0f2a58,#0a1b3c);color:#9fd0ff;text-shadow:0 0 12px rgba(46,134,255,.9);box-shadow:0 0 16px rgba(46,134,255,.35)}
+header h1{margin:0;font-size:30px;line-height:1;letter-spacing:.4px}
+header .sub{color:var(--zacht);font-size:15px}
+.over{margin-left:auto;display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#0f2a58,#0a1b3c);border:1px solid var(--rand);
+border-radius:10px;padding:6px 12px 6px 8px;cursor:pointer;color:var(--tekst);font:inherit;font-weight:600}
+.over img{height:38px;filter:drop-shadow(0 0 6px rgba(46,134,255,.6))}
+.over:hover{border-color:var(--glow);box-shadow:0 0 14px rgba(46,134,255,.4)}
+nav{display:flex;gap:6px;padding:0 18px 12px;flex-wrap:wrap}
+nav button{flex:1;min-width:120px;background:linear-gradient(180deg,#0f2a58,#0a1b3c);border:1px solid var(--rand);border-radius:10px;
+color:var(--tekst);padding:9px 8px;cursor:pointer;font:inherit;font-size:16px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .i{font-size:22px;line-height:1}
+nav button:hover{border-color:var(--glow)}
+nav button.actief{background:linear-gradient(180deg,#ff9a1f,#c8600a);border-color:#ffc06b;box-shadow:0 0 16px rgba(255,154,31,.55);color:#fff}
+main{padding:4px 18px 30px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.actief{display:block}
+.kaarten{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.kaart,.paneel{background:linear-gradient(180deg,rgba(16,40,86,.75),rgba(8,22,48,.85));border:1px solid var(--rand);border-radius:var(--r);
+box-shadow:0 0 0 1px rgba(46,134,255,.08) inset,0 0 18px rgba(46,134,255,.18)}
+.kaart{padding:12px 14px}
+.kaart .getal{font-size:32px;font-weight:700;color:#9fd0ff;text-shadow:0 0 10px rgba(46,134,255,.6);line-height:1.1}
+.kaart .label{color:var(--zacht);font-size:14px}
+.paneel{padding:0 0 14px;margin-bottom:14px}
+.paneel>*{margin-left:14px;margin-right:14px}
+.paneel>h2{margin:0 0 10px;padding:10px 14px;font-size:19px;color:#9fd0ff;border-bottom:1px solid rgba(46,134,255,.25)}
+p.uitleg{color:var(--zacht);margin:6px 14px 12px;line-height:1.45;font-size:15px}
+button.knop,a.knop{background:linear-gradient(180deg,#0f2a58,#0a1b3c);color:var(--tekst);border:1px solid var(--rand);border-radius:8px;
+padding:6px 12px;cursor:pointer;font:inherit;font-size:14px;font-weight:600;text-decoration:none;display:inline-block}
+button.knop:hover,a.knop:hover{border-color:var(--glow);box-shadow:0 0 10px rgba(46,134,255,.35)}
+button.hoofd{background:linear-gradient(180deg,#ff9a1f,#c8600a);border-color:#ffc06b;color:#fff;box-shadow:0 0 10px rgba(255,154,31,.35)}
+button.hoofd:hover{border-color:#ffd59a;box-shadow:0 0 16px rgba(255,154,31,.6)}
+button.gevaar{border-color:#7a2626;color:#ffb3b3}
+button.gevaar:hover{border-color:var(--slecht);box-shadow:0 0 10px rgba(255,77,77,.4)}
+button:disabled{opacity:.45;cursor:default;box-shadow:none}
+input,select,textarea{background:#06132b;color:var(--tekst);border:1px solid var(--rand);border-radius:8px;padding:7px 9px;font:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--glow);box-shadow:0 0 10px rgba(46,134,255,.4)}
+code{background:#06132b;padding:1px 5px;border-radius:4px;border:1px solid rgba(46,134,255,.25)}
+table{width:calc(100% - 28px);border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(46,134,255,.18);vertical-align:top}
+th{color:#9fd0ff;font-weight:600;font-size:14px;cursor:pointer;user-select:none}
+tr:hover td{background:rgba(46,134,255,.08)}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;margin:1px 3px 1px 0;border:1px solid var(--rand);color:var(--zacht)}
+.t-goed{color:var(--goed);border-color:#1d6b3e}.t-let{color:var(--let);border-color:#7a5510}
+.t-slecht{color:var(--slecht);border-color:#7a2626;box-shadow:0 0 8px rgba(255,77,77,.25)}.t-info{color:#9fd0ff;border-color:var(--rand)}
+.t-paars{color:var(--paars);border-color:#4b3f80}
+.klein{color:var(--zacht);font-size:13px}
+.rij{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.balk{height:6px;background:#06132b;border-radius:4px;overflow:hidden;margin-top:10px;border:1px solid rgba(46,134,255,.25)}
+.balk>div{height:100%;background:linear-gradient(90deg,var(--glow),#9fd0ff);box-shadow:0 0 10px var(--glow);width:0;transition:width .3s}
+dialog{background:linear-gradient(180deg,#0d2147,#081733);color:var(--tekst);border:1px solid var(--glow);border-radius:14px;
+max-width:780px;width:92vw;box-shadow:0 0 30px rgba(46,134,255,.45)}
+dialog::backdrop{background:rgba(0,5,15,.78)}
+dialog h2{color:#9fd0ff;margin-top:0}
+textarea{width:100%;min-height:260px}
+.ww{font-family:Consolas,monospace;font-size:17px;background:#06132b;padding:8px 10px;border-radius:8px;border:1px dashed var(--or);
+color:var(--or2);user-select:all;word-break:break-all}
+#wordvoorbeeld{background:#fff;color:#111;border-radius:8px;padding:18px;min-height:200px;font-family:Calibri,Arial,sans-serif;font-size:11pt;outline:none;
+box-shadow:0 0 14px rgba(46,134,255,.3)}
+#wordvoorbeeld table{border-collapse:collapse;width:auto}
+.melding{position:fixed;right:18px;bottom:18px;background:#0d2147;border:1px solid var(--or);box-shadow:0 0 16px rgba(255,154,31,.4);
+padding:10px 14px;border-radius:10px;display:none;max-width:420px;z-index:9}
+.waarsch{color:var(--let);margin:6px 0}
+.credits{display:flex;gap:22px;align-items:center}
+.credits img{height:170px;filter:drop-shadow(0 0 14px rgba(46,134,255,.7))}
+.credits h2{font-size:28px;margin:0 0 4px}
+@media(max-width:700px){main{padding:4px 10px}nav button{min-width:30%}td:nth-child(n+5),th:nth-child(n+5){display:none}
+.credits{flex-direction:column;text-align:center}header .sub{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="anker" aria-hidden="true">⚓</div>
+  <div><h1>Schoonschip</h1><div class="sub">Privacy-opruimer · mail, accounts &amp; wachtwoorden · alles lokaal</div></div>
+  <button class="over" id="overknop" title="Over Schoonschip"><img src="/static/wapen.png" alt="Wapen ENDLESS"><span>Over</span></button>
+</header>
+<nav>
+  <button data-tab="dash" class="actief"><span class="i">⌂</span>Overzicht</button>
+  <button data-tab="sites"><span class="i">✉</span>Afzenders &amp; accounts</button>
+  <button data-tab="ww"><span class="i">🔑</span>Wachtwoorden</button>
+  <button data-tab="word"><span class="i">📄</span>Word → mail</button>
+  <button data-tab="help"><span class="i">⚙</span>Instellingen &amp; hulp</button>
+</nav>
+<main>
+
+<!-- OVERZICHT -->
+<section id="dash" class="tab actief">
+  <div class="kaarten" id="kaarten"></div>
+  <div class="paneel">
+    <h2>Mail scannen</h2>
+    <p class="uitleg">Schoonschip leest alleen de <b>kopregels</b> van je mail (afzender, onderwerp, datum, afmeldlink) uit
+      Thunderbird op deze computer, en eventueel via IMAP. Er gaat niets naar internet en er wordt niets gewist.</p>
+    <div class="rij"><button class="knop hoofd" id="scanknop">Scan starten</button><span class="klein" id="scanmelding"></span></div>
+    <div class="balk"><div id="scanbalk"></div></div>
+  </div>
+  <div class="paneel">
+    <h2>Je e-mailadressen in bekende datalekken</h2>
+    <p class="uitleg">Hiervoor is een (betaalde) Have I Been Pwned API-sleutel nodig. Zonder sleutel kun je je adressen
+      gratis zelf invullen op <a class="knop" href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer">haveibeenpwned.com</a>.
+      De wachtwoordcheck op het tabblad Wachtwoorden is wél gratis.</p>
+    <button class="knop" id="hibpknop">Adressen controleren</button>
+    <div id="hibpuit" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- SITES -->
+<section id="sites" class="tab">
+  <div class="paneel">
+    <h2>Waar staan je gegevens?</h2>
+    <p class="uitleg">Elke afzender die je mailt, heeft je adres. Kies per site: <b>uitschrijven</b> (nieuwsbrieven),
+      <b>AVG-verwijderverzoek</b> (account en gegevens laten wissen) of <b>niets doen</b>. Bij <span class="tag t-slecht">verdacht</span>
+      nooit op afmeldlinks klikken: dat bevestigt alleen dat je adres werkt.</p>
+    <div class="filters">
+      <input id="zoek" placeholder="Zoeken op naam of domein..." style="min-width:240px">
+      <select id="fsoort"><option value="">Alle soorten</option><option value="account">Met account</option>
+        <option value="nieuwsbrief">Nieuwsbrieven</option><option value="bestelling">Bestellingen</option>
+        <option value="verdacht">Verdacht</option><option value="nietkluis">Account, niet in kluis</option></select>
+      <select id="fstatus"><option value="">Elke status</option><option value="open">Nog te doen</option>
+        <option value="uitgeschreven">Uitgeschreven</option><option value="avg_verstuurd">AVG verstuurd</option>
+        <option value="houden">Houden</option></select>
+    </div>
+    <table><thead><tr><th data-s="naam">Afzender</th><th data-s="aantal">Mails</th><th data-s="laatste">Laatst</th>
+      <th>Soort</th><th>Echtheid</th><th>Status</th><th>Acties</th></tr></thead><tbody id="sitesbody"></tbody></table>
+    <div class="klein" id="sitesvoet"></div>
+  </div>
+</section>
+
+<!-- WACHTWOORDEN -->
+<section id="ww" class="tab">
+  <div class="paneel" id="bwslot">
+    <h2>Bitwarden / Vaultwarden</h2>
+    <p class="uitleg">Schoonschip gebruikt de officiële Bitwarden CLI (<code>bw</code>). Je wachtwoorden blijven op deze computer:
+      voor de lekcheck gaan alleen de eerste 5 tekens van een hash naar Have I Been Pwned. Deze pagina krijgt geen
+      wachtwoorden te zien, alleen de uitkomst.</p>
+    <div class="klein" id="bwstatus">Status laden...</div>
+    <div class="rij" style="margin-top:10px" id="bwontgrendel">
+      <input type="password" id="bwww" placeholder="Hoofdwachtwoord Bitwarden" autocomplete="off">
+      <button class="knop hoofd" id="bwknop">Ontgrendelen &amp; controleren</button>
+    </div>
+  </div>
+  <div id="bwresultaat" style="display:none">
+    <div class="kaarten" id="bwkaarten"></div>
+    <div class="paneel">
+      <h2>Opruimlijst</h2>
+      <p class="uitleg">Bovenaan staat wat het dringendst is. Werkwijze per account: <b>1.</b> Genereer een nieuw wachtwoord
+        &rarr; <b>2.</b> opslaan in Bitwarden (het oude blijft in de geschiedenis van het item) &rarr; <b>3.</b> open de
+        wijzigpagina en vervang het daar. Gebruik je een site niet meer? Verwijder het account bij de site (of stuur een
+        AVG-verzoek) en gooi daarna het kluis-item weg.</p>
+      <div class="filters">
+        <input id="bwzoek" placeholder="Zoeken..." style="min-width:220px">
+        <select id="bwfilter"><option value="">Alles</option><option value="probleem">Alleen problemen</option>
+          <option value="gelekt">Gelekt</option><option value="site_gelekt">Site had datalek</option>
+          <option value="hergebruikt">Hergebruikt</option><option value="zwak">Zwak</option>
+          <option value="dubbel_item">Dubbele items</option><option value="oud">Ouder dan 3 jaar</option>
+          <option value="geen_mail_activiteit">Geen mail meer van site</option></select>
+        <button class="knop" id="bwvergrendel">Vergrendelen</button>
+      </div>
+      <table><thead><tr><th>Site</th><th>Gebruiker</th><th>Problemen</th><th>Sterkte</th><th>Leeftijd</th><th>Acties</th></tr></thead>
+        <tbody id="bwbody"></tbody></table>
+    </div>
+    <div class="paneel" id="nietkluispaneel">
+      <h2>Accounts uit je mail die niet in je kluis staan</h2>
+      <p class="uitleg">Bij deze sites heb je (waarschijnlijk) een account, maar Bitwarden kent ze niet. Voeg ze toe met een
+        nieuw wachtwoord, of laat het account verwijderen.</p>
+      <div id="nietkluis"></div>
+    </div>
+  </div>
+</section>
+
+<!-- WORD -->
+<section id="word" class="tab">
+  <div class="paneel">
+    <h2>Word-document als opgemaakte mail</h2>
+    <p class="uitleg">Kies een .docx. De opmaak (koppen, vet, lijsten, tabellen, plaatjes) wordt omgezet naar mail-opmaak.
+      Je kunt de tekst hieronder nog aanpassen. Daarna download je een concept (.eml). Open dat in Thunderbird en kies
+      <i>Bewerken als nieuw bericht</i> om het te versturen. Wil je het document zelf bewerken? Doe dat in LibreOffice Writer
+      (gratis) of Word, en laad het daarna opnieuw.</p>
+    <div class="rij"><input type="file" id="wordbestand" accept=".docx">
+      <input id="wordaan" placeholder="Aan (optioneel)"><input id="wordonderwerp" placeholder="Onderwerp" style="min-width:260px">
+      <button class="knop hoofd" id="wordeml" disabled>Concept downloaden (.eml)</button></div>
+    <div class="klein" id="wordmeld" style="margin:8px 0"></div>
+    <div id="wordvoorbeeld" contenteditable="true">Nog geen document gekozen.</div>
+  </div>
+</section>
+
+<!-- HELP -->
+<section id="help" class="tab">
+  <div class="paneel"><h2>Instellingen</h2><div id="instellingen" class="klein"></div>
+    <p class="uitleg">Instellingen staan in <code>config.json</code> naast het programma. Zie README.md voor alle opties
+      (eigen adressen, IMAP-accounts, Pi-modus, HIBP-sleutel).</p></div>
+  <div class="paneel"><h2>Wat betekenen de labels?</h2>
+    <p class="uitleg">
+    <span class="tag t-goed">betrouwbaar</span> de afzender is echt (DMARC/DKIM gecontroleerd door je mailserver).<br>
+    <span class="tag t-let">onzeker</span> echtheid niet te bevestigen: afmeldlink alleen gebruiken als je de site kent.<br>
+    <span class="tag t-slecht">verdacht</span> spam of nep. Niet klikken, in Thunderbird als ongewenst markeren.<br>
+    <span class="tag t-slecht">gelekt</span> dit wachtwoord staat in openbare lekbestanden. Meteen wijzigen.<br>
+    <span class="tag t-slecht">site had lek</span> de site zelf is gehackt nadat je dit wachtwoord instelde.<br>
+    <span class="tag t-let">hergebruikt</span> hetzelfde wachtwoord bij meerdere sites (groepsnummer = welke bij elkaar horen).<br>
+    <span class="tag t-paars">geen mail meer</span> al lang niets van deze site gehoord: account misschien opheffen.</p></div>
+</section>
+</main>
+
+<dialog id="dlg"><div id="dlginhoud"></div>
+  <div class="rij" style="justify-content:flex-end;margin-top:12px"><button class="knop" onclick="dlg.close()">Sluiten</button></div></dialog>
+<div class="melding" id="melding"></div>
+
+<script>
+const TOKEN = "{{TOKEN}}";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const veiligeUrl = u => /^https:\/\//i.test(u||"") || /^mailto:/i.test(u||"") ? u : null;
+async function api(pad, data, methode) {
+  const opt = {method: methode || (data !== undefined ? "POST" : "GET"), headers: {"X-Schoonschip-Token": TOKEN}};
+  if (data instanceof FormData) opt.body = data;
+  else if (data !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(data); }
+  const r = await fetch(pad, opt);
+  const j = await r.json().catch(() => ({fout: "Ongeldig antwoord (" + r.status + ")"}));
+  if (!r.ok && !j.fout) j.fout = "Fout " + r.status;
+  return j;
+}
+function meld(t, ms=3500){ const m=$("#melding"); m.textContent=t; m.style.display="block"; clearTimeout(meld.t); meld.t=setTimeout(()=>m.style.display="none", ms); }
+function download(pad){ fetch(pad,{headers:{"X-Schoonschip-Token":TOKEN}}).then(async r=>{
+  const b=await r.blob(); const naam=(r.headers.get("Content-Disposition")||"").match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i);
+  const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=naam?decodeURIComponent(naam[1]):"concept.eml"; a.click(); }); }
+function openLink(u){ const v=veiligeUrl(u); if(!v){meld("Link geweigerd (geen https/mailto).");return;} window.open(v,"_blank","noopener,noreferrer"); }
+const dlg = $("#dlg");
+function toon(html){ $("#dlginhoud").innerHTML = html; dlg.showModal(); }
+
+// tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button,.tab").forEach(x => x.classList.remove("actief"));
+  b.classList.add("actief"); $("#"+b.dataset.tab).classList.add("actief");
+});
+
+// ---------- status / dashboard
+let STATUS = {}, OV = {sites: []}, AUDIT = null;
+const STATUSTEKST = {uitgeschreven:"Uitgeschreven", avg_verstuurd:"AVG verstuurd", houden:"Houden", genegeerd:"Genegeerd"};
+async function laadStatus(){
+  STATUS = await api("/api/status");
+  const bw = STATUS.bitwarden || {};
+  const t = {geen_cli:"Bitwarden CLI niet gevonden. Zie hulp.", unauthenticated:"Niet ingelogd in bw CLI. Voer eenmalig 'bw login' uit (en eerst 'bw config server <url>' voor Vaultwarden).",
+    locked:"Kluis vergrendeld.", unlocked:"Kluis ontgrendeld."}[bw.status] || ("Status: "+(bw.status||"?"));
+  $("#bwstatus").textContent = t + (bw.server ? "  Server: " + bw.server : "") + (bw.gebruiker ? "  (" + bw.gebruiker + ")" : "");
+  $("#instellingen").innerHTML = `Naam: <b>${esc(STATUS.naam||"(niet ingesteld)")}</b><br>
+    Eigen adressen: ${esc((STATUS.eigen_adressen||[]).join(", ")||"(niet ingesteld)")}<br>
+    Thunderbird-profielen: ${esc((STATUS.thunderbird_profielen||[]).join(" | ")||"geen gevonden")}<br>
+    IMAP-accounts: ${esc((STATUS.imap||[]).join(", ")||"geen")}<br>
+    Laatste scan: ${esc(STATUS.laatste_scan||"nog nooit")}<br>HIBP-sleutel: ${STATUS.hibp_sleutel?"ja":"nee"}`;
+}
+function kaarten(){
+  const s = OV.sites||[];
+  const acc = s.filter(x=>x.heeft_account && x.oordeel!=="verdacht").length;
+  const nb = s.filter(x=>x.soorten.nieuwsbrief && x.oordeel!=="verdacht").length;
+  const vd = s.filter(x=>x.oordeel==="verdacht").length;
+  const klaar = s.filter(x=>x.actie).length;
+  const k = [["Berichten gescand", OV.totaal_berichten||0], ["Afzenders", s.length], ["Sites met account", acc],
+    ["Nieuwsbrieven", nb], ["Verdacht / spam", vd], ["Afgehandeld", klaar]];
+  if (AUDIT) k.push(["Wachtwoorden met probleem", AUDIT.items.filter(i=>i.prioriteit>=30).length]);
+  $("#kaarten").innerHTML = k.map(([l,g])=>`<div class="kaart"><div class="getal">${esc(g)}</div><div class="label">${esc(l)}</div></div>`).join("");
+}
+async function laadOverzicht(){ OV = await api("/api/overzicht"); kaarten(); tekenSites(); }
+
+$("#scanknop").onclick = async () => {
+  const r = await api("/api/scan", {}); if (r.fout) return meld(r.fout);
+  $("#scanknop").disabled = true;
+  const t = setInterval(async () => {
+    const v = await api("/api/scan/voortgang");
+    $("#scanmelding").textContent = `${v.melding} - ${v.teller} berichten` + (v.fouten.length ? "  |  " + v.fouten.join("; ") : "");
+    $("#scanbalk").style.width = v.bezig ? (30 + (v.teller/50 % 60)) + "%" : "100%";
+    if (!v.bezig) { clearInterval(t); $("#scanknop").disabled = false; laadOverzicht(); laadStatus(); }
+  }, 700);
+};
+$("#hibpknop").onclick = async () => {
+  $("#hibpuit").textContent = "Bezig (kan even duren)...";
+  const r = await api("/api/hibp/adressen", {});
+  if (r.fout) { $("#hibpuit").textContent = r.fout; return; }
+  $("#hibpuit").innerHTML = Object.entries(r).map(([a, l]) => `<div style="margin:6px 0"><b>${esc(a)}</b>: ` +
+    (l.fout ? esc(l.fout) : !l.length ? '<span class="tag t-goed">niet gevonden</span>' :
+      l.map(x=>`<span class="tag t-slecht" title="${esc((x.gegevens||[]).join(", "))}">${esc(x.naam)} (${esc(x.datum)})</span>`).join("")) + "</div>").join("");
+};
+
+// ---------- sites
+let sorteer = {k:"aantal", r:-1};
+document.querySelectorAll("#sites th[data-s]").forEach(th => th.onclick = () => {
+  sorteer = {k: th.dataset.s, r: sorteer.k===th.dataset.s ? -sorteer.r : (th.dataset.s==="naam"?1:-1)}; tekenSites(); });
+["#zoek","#fsoort","#fstatus"].forEach(s => $(s).oninput = tekenSites);
+const OORDEEL = {betrouwbaar:"t-goed", onzeker:"t-let", onbekend:"", verdacht:"t-slecht"};
+function tekenSites(){
+  const z = $("#zoek").value.toLowerCase(), fs = $("#fsoort").value, fst = $("#fstatus").value;
+  let s = (OV.sites||[]).filter(x => {
+    if (z && !(x.naam+" "+x.domein).toLowerCase().includes(z)) return false;
+    if (fs==="account" && !x.heeft_account) return false;
+    if (fs==="nieuwsbrief" && !x.soorten.nieuwsbrief) return false;
+    if (fs==="bestelling" && !x.soorten.bestelling) return false;
+    if (fs==="verdacht" && x.oordeel!=="verdacht") return false;
+    if (fs==="nietkluis" && !(x.heeft_account && x.in_kluis===false)) return false;
+    if (fst==="open" && x.actie) return false;
+    if (fst && fst!=="open" && (!x.actie || x.actie.status!==fst)) return false;
+    return true; });
+  s.sort((a,b) => { const A=a[sorteer.k]??"", B=b[sorteer.k]??""; return (A>B?1:A<B?-1:0)*sorteer.r; });
+  const tb = $("#sitesbody"); tb.innerHTML = "";
+  for (const x of s.slice(0, 600)) {
+    const tr = document.createElement("tr");
+    const soorten = Object.keys(x.soorten).map(k=>`<span class="tag t-info">${esc(k)}</span>`).join("") +
+      (x.in_kluis===true?'<span class="tag t-goed">in kluis</span>':x.in_kluis===false&&x.heeft_account?'<span class="tag t-let">niet in kluis</span>':"");
+    tr.innerHTML = `<td><b>${esc(x.naam)}</b><br><span class="klein">${esc(x.domein)}</span></td>
+      <td>${esc(x.aantal)}</td><td class="klein">${esc(x.laatste||"")}</td><td>${soorten}</td>
+      <td><span class="tag ${OORDEEL[x.oordeel]||""}">${esc(x.oordeel)}</span></td>
+      <td>${x.actie?`<span class="tag t-goed">${esc(STATUSTEKST[x.actie.status]||x.actie.status)}</span><br><span class="klein">${esc(x.actie.datum)}</span>`:'<span class="klein">open</span>'}</td>
+      <td class="acties"></td>`;
+    const td = tr.querySelector(".acties");
+    const knop = (t, f, cls="") => { const b=document.createElement("button"); b.className="knop "+cls; b.textContent=t; b.onclick=f; td.append(b," "); };
+    if (x.oordeel==="verdacht") td.insertAdjacentHTML("beforeend",'<span class="klein">Niet klikken &middot; markeer als spam</span> ');
+    else {
+      if (x.uitschrijven) knop(x.uitschrijven.one_click && x.oordeel==="betrouwbaar" ? "Uitschrijven (1 klik)" : "Uitschrijven", () => uitschrijven(x));
+      if (x.heeft_account || x.soorten.nieuwsbrief) knop("AVG-verzoek", () => avgDialoog(x));
+    }
+    knop("Info", () => infoSite(x));
+    const sel = document.createElement("select");
+    sel.innerHTML = `<option value="">status...</option>` + Object.entries(STATUSTEKST).map(([k,v])=>`<option value="${k}">${v}</option>`).join("") + `<option value="__wis">(wissen)</option>`;
+    sel.onchange = async () => { await api("/api/actie", {domein:x.domein, status: sel.value==="__wis"?"":sel.value}); laadOverzicht(); };
+    td.append(sel);
+    tb.append(tr);
+  }
+  $("#sitesvoet").textContent = `${s.length} van ${(OV.sites||[]).length} afzenders` + (s.length>600?" (eerste 600 getoond)":"") +
+    (OV.gescand_op ? `  ·  scan: ${OV.gescand_op}` : "  ·  nog niet gescand");
+}
+async function uitschrijven(x){
+  const u = x.uitschrijven;
+  if (u.one_click && x.oordeel==="betrouwbaar") {
+    if (!confirm(`Uitschrijven bij ${x.naam} (${x.domein}) via de officiële 1-klik-afmelding?`)) return;
+    const r = await api("/api/uitschrijven", {domein:x.domein, een_klik:true});
+    if (r.fout) return meld(r.fout);
+    meld(r.ok ? "Uitgeschreven." : "De site gaf een fout ("+r.code+"). Probeer de link."); return laadOverzicht();
+  }
+  const waarsch = x.oordeel!=="betrouwbaar" ? `<p class="waarsch">Echtheid niet bevestigd. Gebruik deze link alleen als je ${esc(x.domein)} kent.</p>` : "";
+  toon(`<h2>Uitschrijven bij ${esc(x.naam)}</h2>${waarsch}<p class="uitleg">Deze site heeft geen 1-klik-afmelding. Open de afmeldpagina of stuur de afmeldmail.
+    Markeer het daarna als 'Uitgeschreven'.</p><div class="rij">
+    ${u.https?`<button class="knop hoofd" id="ul1">Afmeldpagina openen</button>`:""}
+    ${u.mailto?`<button class="knop" id="ul2">Afmeldmail maken</button>`:""}</div>`);
+  if (u.https) $("#ul1").onclick = () => openLink(u.https);
+  if (u.mailto) $("#ul2").onclick = () => openLink(u.mailto);
+}
+function infoSite(x){
+  toon(`<h2>${esc(x.naam)} <span class="klein">${esc(x.domein)}</span></h2>
+    <p class="klein">${esc(x.aantal)} mails &middot; eerste ${esc(x.eerste||"?")} &middot; laatste ${esc(x.laatste||"?")}</p>
+    <p><b>Afzenders:</b> ${esc(x.afzenders.join(", "))}</p>
+    <p><b>Naar jouw adres(sen):</b> ${esc(x.jouw_adressen.join(", ")||"onbekend")}</p>
+    <p><b>Voorbeelden:</b></p><ul>${x.voorbeelden.map(v=>`<li>${esc(v.onderwerp)} <span class="klein">${esc(v.datum||"")}</span></li>`).join("")}</ul>
+    <p class="klein">Privacycontact zoeken: kijk in de privacyverklaring van de site (vaak privacy@ of dpo@ het domein).</p>
+    <div class="rij"><button class="knop" id="pv">Privacyverklaring zoeken</button></div>`);
+  $("#pv").onclick = () => openLink("https://duckduckgo.com/?q=" + encodeURIComponent(x.domein + " privacyverklaring privacy contact"));
+}
+async function avgDialoog(x){
+  toon(`<h2>AVG-verzoek aan ${esc(x.naam)}</h2>
+    <div class="rij" style="margin-bottom:8px">
+      <select id="avgsoort"><option value="verwijderen">Verwijderen (art. 17)</option><option value="inzage">Inzage (art. 15)</option></select>
+      <select id="avgtaal"><option value="nl">Nederlands</option><option value="en">Engels</option></select>
+      <select id="avgvan">${(x.jouw_adressen.length?x.jouw_adressen:(STATUS.eigen_adressen||[])).map(a=>`<option>${esc(a)}</option>`).join("")}</select>
+      <input id="avgaan" placeholder="Aan: privacy@${esc(x.domein)}?" style="min-width:230px"></div>
+    <input id="avgextra" placeholder="Extra (klantnummer, gebruikersnaam...)" style="width:100%;margin-bottom:8px">
+    <textarea id="avgtekst"></textarea>
+    <p class="klein">Controleer het adres in de privacyverklaring van de site. Na versturen: zet de status op 'AVG verstuurd'.
+      Ze moeten binnen een maand reageren.</p>
+    <div class="rij"><button class="knop" id="avgmaak">Tekst vernieuwen</button><button class="knop hoofd" id="avgmail">Openen in mailprogramma</button>
+    <button class="knop" id="avgeml">Concept downloaden (.eml)</button><button class="knop" id="avgklaar">Markeer als verstuurd</button></div>`);
+  let laatste;
+  const maak = async () => { laatste = await api("/api/avg", {domein:x.domein, soort:$("#avgsoort").value, taal:$("#avgtaal").value,
+      van:$("#avgvan").value, aan:$("#avgaan").value, extra:$("#avgextra").value}); $("#avgtekst").value = laatste.tekst || laatste.fout; };
+  ["#avgsoort","#avgtaal","#avgvan"].forEach(s=>$(s).onchange=maak); $("#avgmaak").onclick = maak; await maak();
+  const huidig = async () => { const r = await api("/api/avg", {domein:x.domein, soort:$("#avgsoort").value, taal:$("#avgtaal").value,
+      van:$("#avgvan").value, aan:$("#avgaan").value, extra:$("#avgextra").value});
+    const t = $("#avgtekst").value; return {...r, tekst:t,
+      mailto:`mailto:${encodeURIComponent($("#avgaan").value)}?subject=${encodeURIComponent(r.onderwerp)}&body=${encodeURIComponent(t)}`}; };
+  $("#avgmail").onclick = async () => { const r = await huidig(); location.href = r.mailto; };
+  $("#avgeml").onclick = async () => { const r = await api("/api/avg", {domein:x.domein, soort:$("#avgsoort").value, taal:$("#avgtaal").value,
+      van:$("#avgvan").value, aan:$("#avgaan").value, extra:$("#avgextra").value, tekst:$("#avgtekst").value}); download(r.download); };
+  $("#avgklaar").onclick = async () => { await api("/api/actie", {domein:x.domein, status:"avg_verstuurd"}); dlg.close(); laadOverzicht(); };
+}
+
+// ---------- wachtwoorden
+const VLAG = {gelekt:["gelekt","t-slecht"], site_gelekt:["site had lek","t-slecht"], hergebruikt:["hergebruikt","t-let"],
+  zwak:["zwak","t-let"], geen_wachtwoord:["geen wachtwoord","t-let"], dubbel_item:["dubbel item","t-info"],
+  oud:["oud","t-info"], geen_mail_activiteit:["geen mail meer","t-paars"]};
+$("#bwknop").onclick = async () => {
+  $("#bwknop").disabled = true;
+  if (!(STATUS.bitwarden||{}).ontgrendeld) {
+    const r = await api("/api/bw/ontgrendel", {wachtwoord: $("#bwww").value});
+    $("#bwww").value = "";
+    if (r.fout) { $("#bwknop").disabled = false; return meld(r.fout, 6000); }
+  }
+  await laadStatus(); await doeAudit(); $("#bwknop").disabled = false;
+};
+async function doeAudit(){
+  $("#bwstatus").textContent = "Controleren... (lekcheck per wachtwoord, even geduld)";
+  AUDIT = await api("/api/bw/audit", {online:true});
+  if (AUDIT.fout) { meld(AUDIT.fout, 6000); AUDIT = null; return; }
+  $("#bwresultaat").style.display = "block"; $("#bwontgrendel").style.display = "none";
+  $("#bwstatus").textContent = `Kluis ontgrendeld · ${AUDIT.totaal} logins gecontroleerd` + (AUDIT.fouten.length ? " · " + AUDIT.fouten.join("; ") : "");
+  const t = AUDIT.tellingen;
+  $("#bwkaarten").innerHTML = [["Logins",AUDIT.totaal],["Gelekt",t.gelekt||0],["Site had lek",t.site_gelekt||0],["Hergebruikt",t.hergebruikt||0],
+    ["Zwak",t.zwak||0],["Dubbele items",t.dubbel_item||0],["Geen mail meer",t.geen_mail_activiteit||0]]
+    .map(([l,g])=>`<div class="kaart"><div class="getal">${esc(g)}</div><div class="label">${esc(l)}</div></div>`).join("");
+  $("#nietkluis").innerHTML = (AUDIT.niet_in_kluis||[]).length ? AUDIT.niet_in_kluis.map(n=>`<span class="tag t-let" title="laatste mail ${esc(n.laatste||"")}">${esc(n.naam)} · ${esc(n.domein)}</span>`).join("")
+    : '<span class="klein">Geen (of nog niet gescand).</span>';
+  tekenBw(); kaarten(); laadOverzicht();
+}
+["#bwzoek","#bwfilter"].forEach(s => $(s).oninput = tekenBw);
+function tekenBw(){
+  if (!AUDIT) return;
+  const z = $("#bwzoek").value.toLowerCase(), f = $("#bwfilter").value;
+  const tb = $("#bwbody"); tb.innerHTML = "";
+  for (const i of AUDIT.items) {
+    if (z && !((i.naam||"")+" "+i.gebruiker+" "+i.domeinen.join(" ")).toLowerCase().includes(z)) continue;
+    if (f==="probleem" && i.prioriteit < 30) continue;
+    if (f && f!=="probleem" && !i.vlaggen.includes(f)) continue;
+    const tr = document.createElement("tr");
+    const lekken = i.site_lekken.filter(l=>l.wachtwoord_van_voor_lek).map(l=>`${l.naam} (${l.datum})`).join(", ");
+    tr.innerHTML = `<td><b>${esc(i.naam)}</b><br><span class="klein">${esc(i.domeinen.join(", "))}</span></td>
+      <td class="klein">${esc(i.gebruiker)}${i.totp?' <span class="tag t-goed">2FA</span>':""}</td>
+      <td>${i.vlaggen.map(v=>`<span class="tag ${(VLAG[v]||["",""])[1]}" ${v==="site_gelekt"?`title="${esc(lekken)}"`:""}>${esc((VLAG[v]||[v])[0])}${v==="hergebruikt"&&i.hergebruik_groep?" #"+i.hergebruik_groep:""}</span>`).join("")||'<span class="tag t-goed">in orde</span>'}
+        ${i.keer_gelekt?`<div class="klein">${esc(i.keer_gelekt.toLocaleString("nl-NL"))}x in lekken</div>`:""}</td>
+      <td class="klein">${esc(i.sterkte)}</td><td class="klein">${i.leeftijd_dagen!=null?esc(Math.round(i.leeftijd_dagen/30))+" mnd":"?"}</td><td class="acties"></td>`;
+    const td = tr.querySelector(".acties");
+    const knop = (t, fn, cls="") => { const b=document.createElement("button"); b.className="knop "+cls; b.textContent=t; b.onclick=fn; td.append(b," "); };
+    knop("Nieuw wachtwoord", () => wwDialoog(i), i.prioriteit>=30?"hoofd":"");
+    if (i.domeinen.length) knop("Wijzigpagina", async () => { const r = await api("/api/wijzigurl?d="+encodeURIComponent(i.domeinen[0])); openLink(r.url); });
+    knop("Weggooien", () => weggooien(i), "gevaar");
+    tb.append(tr);
+  }
+}
+function wwDialoog(i){
+  toon(`<h2>Nieuw wachtwoord voor ${esc(i.naam)}</h2>
+    <p class="uitleg">Gebruiker: <b>${esc(i.gebruiker||"-")}</b> · ${esc(i.domeinen.join(", "))}</p>
+    <div class="rij"><label>Lengte <input type="number" id="wwlen" value="20" min="12" max="64" style="width:70px"></label>
+      <label><input type="checkbox" id="wwsym" checked> tekens als !@#</label>
+      <button class="knop" id="wwgen">Genereer</button></div>
+    <p class="klein" style="margin-top:12px">Of kies zelf een wachtwoord (wordt gecontroleerd op lekken en hergebruik):</p>
+    <input id="wweigen" type="text" autocomplete="off" style="width:100%" placeholder="eigen wachtwoord...">
+    <div id="wwwaarsch"></div>
+    <p style="margin-top:12px">Nieuw wachtwoord:</p><div class="ww" id="wwtoon">-</div>
+    <ol class="klein"><li>Klik <b>Opslaan in Bitwarden</b> (het oude wachtwoord blijft in de geschiedenis van het item).</li>
+      <li>Klik <b>Wijzigpagina openen</b>, log in met het oude wachtwoord en vul het nieuwe in (Bitwarden-extensie kan invullen).</li></ol>
+    <div class="rij"><button class="knop" id="wwkopie">Kopiëren</button><button class="knop hoofd" id="wwsla" disabled>Opslaan in Bitwarden</button>
+      ${i.domeinen.length?'<button class="knop" id="wwwijzig">Wijzigpagina openen</button>':""}</div>`);
+  let huidig = "", bevestigd = false;
+  const zet = (w, waarsch) => { huidig = w; $("#wwtoon").textContent = w || "-"; $("#wwsla").disabled = !w;
+    bevestigd = !(waarsch && waarsch.length);
+    $("#wwwaarsch").innerHTML = (waarsch||[]).map(x=>`<div class="waarsch">⚠ ${esc(x)}</div>`).join("") +
+      (waarsch && waarsch.length ? '<label class="klein"><input type="checkbox" id="wwtoch"> Ik begrijp het risico, toch gebruiken</label>' : "");
+    if (waarsch && waarsch.length) { $("#wwsla").disabled = true; $("#wwtoch").onchange = e => { bevestigd = e.target.checked; $("#wwsla").disabled = !bevestigd; }; } };
+  $("#wwgen").onclick = async () => { $("#wweigen").value = ""; const r = await api("/api/bw/genereer", {lengte:+$("#wwlen").value, symbolen:$("#wwsym").checked}); zet(r.wachtwoord, []); };
+  let tm; $("#wweigen").oninput = () => { clearTimeout(tm); const w = $("#wweigen").value; if (!w) return zet("", []);
+    tm = setTimeout(async () => { const r = await api("/api/bw/controleer", {id:i.id, wachtwoord:w}); zet(w, r.waarschuwingen); }, 400); };
+  $("#wwkopie").onclick = () => { if (huidig) navigator.clipboard.writeText(huidig).then(()=>meld("Gekopieerd. Wordt na 60 s uit het klembord gehaald (als dit venster open is).")); setTimeout(()=>navigator.clipboard.writeText("").catch(()=>{}), 60000); };
+  $("#wwsla").onclick = async () => { if (!huidig || !bevestigd) return;
+    const r = await api("/api/bw/opslaan", {id:i.id, wachtwoord:huidig}); if (r.fout) return meld(r.fout, 6000);
+    meld("Opgeslagen in Bitwarden. Wijzig het nu ook op de site."); $("#wwsla").disabled = true; $("#wwsla").textContent = "Opgeslagen ✓"; };
+  if (i.domeinen.length) $("#wwwijzig").onclick = async () => { const r = await api("/api/wijzigurl?d="+encodeURIComponent(i.domeinen[0])); openLink(r.url); };
+  dlg.addEventListener("close", () => { if (huidig && $("#wwsla").textContent.includes("✓")) doeAudit(); }, {once:true});
+}
+async function weggooien(i){
+  if (!confirm(`'${i.naam}' (${i.gebruiker}) uit Bitwarden verwijderen?\n\nHet item gaat naar de Bitwarden-prullenbak en is daar 30 dagen terug te halen.\nLet op: je account bij de site zelf blijft bestaan. Verwijder dat eerst (of stuur een AVG-verzoek).`)) return;
+  const r = await api("/api/bw/verwijder", {id:i.id}); if (r.fout) return meld(r.fout, 6000);
+  meld("Naar de prullenbak verplaatst."); doeAudit();
+}
+$("#bwvergrendel").onclick = async () => { await api("/api/bw/vergrendel", {}); AUDIT = null; $("#bwresultaat").style.display="none";
+  $("#bwontgrendel").style.display="flex"; laadStatus(); kaarten(); };
+
+// ---------- word
+$("#wordbestand").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("bestand", f);
+  $("#wordmeld").textContent = "Omzetten...";
+  const r = await api("/api/word", fd);
+  if (r.fout) { $("#wordmeld").textContent = r.fout; return; }
+  // HTML uit eigen Word-document; scripts e.d. worden toch verwijderd
+  const tmp = document.createElement("template"); tmp.innerHTML = r.html;
+  tmp.content.querySelectorAll("script,iframe,object,embed,link,style,meta").forEach(n=>n.remove());
+  tmp.content.querySelectorAll("*").forEach(n=>[...n.attributes].forEach(a=>{ if(/^on/i.test(a.name)||/javascript:/i.test(a.value)) n.removeAttribute(a.name); }));
+  $("#wordvoorbeeld").innerHTML = ""; $("#wordvoorbeeld").append(tmp.content);
+  if (!$("#wordonderwerp").value) $("#wordonderwerp").value = f.name.replace(/\.docx$/i, "");
+  $("#wordmeld").textContent = "Klaar. Je kunt de tekst hieronder nog aanpassen." + (r.meldingen.length ? " (Niet alle opmaak kon worden overgenomen.)" : "");
+  $("#wordeml").disabled = false;
+};
+$("#wordeml").onclick = async () => {
+  const r = await api("/api/word/eml", {html:$("#wordvoorbeeld").innerHTML, aan:$("#wordaan").value, onderwerp:$("#wordonderwerp").value});
+  if (r.fout) return meld(r.fout); download(r.download);
+};
+
+$("#overknop").onclick = () => toon(`<div class="credits"><img src="/static/wapen.png" alt="Wapen ENDLESS">
+  <div><h2>Schoonschip</h2><div class="klein">Versie {{VERSIE}}</div>
+  <p>Een <b>Endless</b>-productie<br>door Joris Zuijdervliet</p>
+  <p class="klein">Privacy-opruimer voor mail, accounts en wachtwoorden. Alles draait lokaal; er wordt niets verstuurd zonder dat jij op de knop drukt.</p>
+  <p class="klein">Met dank aan: Have I Been Pwned (Troy Hunt) · Bitwarden &amp; Vaultwarden · Thunderbird · mammoth · Flask ·
+  lettertype Barlow Semi Condensed (SIL Open Font License)</p>
+  <p><a href="https://github.com/Endless1977/Schoonship" target="_blank" rel="noopener noreferrer">github.com/Endless1977/Schoonship</a></p></div></div>`);
+laadStatus(); laadOverzicht();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "naam": "Jouw Naam",
+  "eigen_adressen": ["jij@voorbeeld.nl", "jij@outlook.com"],
+  "bronnen": {
+    "thunderbird": true,
+    "thunderbird_profiel": "",
+    "mbox_bestanden": [],
+    "imap": [
+      {
+        "server": "mail.voorbeeld.nl",
+        "poort": 993,
+        "gebruiker": "jij@voorbeeld.nl",
+        "wachtwoord_env": "SCHOONSCHIP_IMAP_1"
+      }
+    ]
+  },
+  "hibp_api_sleutel": "",
+  "bw_pad": "",
+  "web": {
+    "host": "127.0.0.1",
+    "poort": 8765,
+    "lan_token": "",
+    "toegestane_hosts": []
+  }
+}
