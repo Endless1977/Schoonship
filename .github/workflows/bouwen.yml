@@ -1,0 +1,105 @@
+name: Bouwen
+
+# Bouwt de Windows-installer en de Android-APK.
+# Een tag als v1.1 pushen = nieuwe Release met beide downloads.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Versie bepalen
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_NAME" == v* ]]; then echo "VERSIE=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV; else echo "VERSIE=0.0-test${GITHUB_RUN_NUMBER}" >> $GITHUB_ENV; fi
+      - name: Onderdelen installeren
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Programma inpakken (PyInstaller)
+        run: pyinstaller packaging/windows/schoonschip.spec --noconfirm --distpath dist --workpath build
+      - name: Bitwarden CLI ophalen
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist\bw | Out-Null
+          Invoke-WebRequest -Uri "https://vault.bitwarden.com/download/?app=cli&platform=windows" -OutFile bw.zip
+          Expand-Archive bw.zip -DestinationPath dist\bw -Force
+          if (-not (Test-Path dist\bw\bw.exe)) { Get-ChildItem -Recurse dist\bw; throw "bw.exe niet gevonden" }
+      - name: Installer maken (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DVersie=$env:VERSIE" packaging\windows\schoonschip.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup faalde" }
+      - name: Snelle test van het ingepakte programma
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\Schoonschip\Schoonschip.exe -ArgumentList "--geen-browser","--poort","8799" -PassThru
+          Start-Sleep -Seconds 8
+          $r = Invoke-WebRequest -Uri http://127.0.0.1:8799/ -UseBasicParsing
+          Stop-Process -Id $p.Id -Force
+          if ($r.Content -notmatch "Schoonschip") { throw "Startpagina klopt niet" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/Schoonschip-Setup-*.exe
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Versie bepalen
+        run: |
+          if [[ "$GITHUB_REF_NAME" == v* ]]; then echo "SCHOONSCHIP_VERSIE=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV; else echo "SCHOONSCHIP_VERSIE=0.0-test${GITHUB_RUN_NUMBER}" >> $GITHUB_ENV; fi
+      - name: Eigen ondertekensleutel (optioneel)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > android/release.jks; echo "Eigen sleutel gebruikt"; else echo "Vaste ontwikkelaarssleutel gebruikt"; fi
+      - name: APK bouwen
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PW: ${{ secrets.ANDROID_KEYSTORE_PW }}
+        run: gradle assembleRelease --no-daemon
+      - name: Hernoemen
+        run: cp android/app/build/outputs/apk/release/app-release.apk "Schoonschip-${SCHOONSCHIP_VERSIE}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: Schoonschip-*.apk
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: uit
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: uit/*
+          body: |
+            **Downloads**
+            - **Windows:** `Schoonschip-Setup-*.exe` → dubbelklikken en de stappen volgen. Geen beheerdersrechten nodig.
+            - **Android:** `Schoonschip-*.apk` → openen op je telefoon (sta "installeren uit onbekende bron" één keer toe). Werkt samen met Schoonschip op je Raspberry Pi.
+            - **Raspberry Pi:** zie `INSTALLATIE-PI.md` in de repo.

@@ -204,9 +204,19 @@ padding:10px 14px;border-radius:10px;display:none;max-width:420px;z-index:9}
 
 <!-- HELP -->
 <section id="help" class="tab">
-  <div class="paneel"><h2>Instellingen</h2><div id="instellingen" class="klein"></div>
-    <p class="uitleg">Instellingen staan in <code>config.json</code> naast het programma. Zie README.md voor alle opties
-      (eigen adressen, IMAP-accounts, Pi-modus, HIBP-sleutel).</p></div>
+  <div class="paneel"><h2>Instellingen</h2>
+    <p class="uitleg">Vul hier je naam en al je mailadressen in (ook aliassen). Ze worden gebruikt voor AVG-verzoeken en om je eigen
+      verstuurde mail over te slaan. Alles wordt alleen op dit apparaat bewaard.</p>
+    <div style="display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:10px 12px;align-items:center;max-width:900px">
+      <label>Naam</label><input id="c_naam" placeholder="Voor- en achternaam">
+      <label>Mijn mailadressen</label><textarea id="c_adressen" style="min-height:90px" placeholder="één per regel"></textarea>
+      <label>HIBP API-sleutel <span class="klein">(optioneel, betaald)</span></label><input id="c_hibp" type="password" autocomplete="off">
+      <label>Thunderbird-profiel <span class="klein">(leeg = automatisch)</span></label><input id="c_tb">
+      <label>Pad naar bw.exe <span class="klein">(leeg = automatisch)</span></label><input id="c_bw">
+    </div>
+    <div class="rij" style="margin-top:12px"><button class="knop hoofd" id="c_opslaan">Opslaan</button><span class="klein" id="c_pad"></span></div>
+    <div id="instellingen" class="klein" style="margin-top:12px"></div>
+  </div>
   <div class="paneel"><h2>Wat betekenen de labels?</h2>
     <p class="uitleg">
     <span class="tag t-goed">betrouwbaar</span> de afzender is echt (DMARC/DKIM gecontroleerd door je mailserver).<br>
@@ -238,10 +248,18 @@ async function api(pad, data, methode) {
   return j;
 }
 function meld(t, ms=3500){ const m=$("#melding"); m.textContent=t; m.style.display="block"; clearTimeout(meld.t); meld.t=setTimeout(()=>m.style.display="none", ms); }
-function download(pad){ fetch(pad,{headers:{"X-Schoonschip-Token":TOKEN}}).then(async r=>{
+const ANDROID = window.SchoonschipAndroid || null;  // aanwezig in de Android-app
+function download(pad){ if (ANDROID) { fetch(pad,{headers:{"X-Schoonschip-Token":TOKEN}}).then(async r=>{
+    const naam=(r.headers.get("Content-Disposition")||"").match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i);
+    const buf=new Uint8Array(await r.arrayBuffer()); let bin=""; for (const b of buf) bin+=String.fromCharCode(b);
+    ANDROID.bewaar(naam?decodeURIComponent(naam[1]):"concept.eml", btoa(bin), r.headers.get("Content-Type")||"message/rfc822");
+    meld("Opgeslagen in Downloads."); }); return; }
+  fetch(pad,{headers:{"X-Schoonschip-Token":TOKEN}}).then(async r=>{
   const b=await r.blob(); const naam=(r.headers.get("Content-Disposition")||"").match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i);
   const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=naam?decodeURIComponent(naam[1]):"concept.eml"; a.click(); }); }
-function openLink(u){ const v=veiligeUrl(u); if(!v){meld("Link geweigerd (geen https/mailto).");return;} window.open(v,"_blank","noopener,noreferrer"); }
+function openLink(u){ const v=veiligeUrl(u); if(!v){meld("Link geweigerd (geen https/mailto).");return;}
+  if (ANDROID) return ANDROID.open(v); window.open(v,"_blank","noopener,noreferrer"); }
+function kopieer(t){ if (ANDROID) { ANDROID.kopieer(t); return Promise.resolve(); } return navigator.clipboard.writeText(t); }
 const dlg = $("#dlg");
 function toon(html){ $("#dlginhoud").innerHTML = html; dlg.showModal(); }
 
@@ -260,9 +278,7 @@ async function laadStatus(){
   const t = {geen_cli:"Bitwarden CLI niet gevonden. Zie hulp.", unauthenticated:"Niet ingelogd in bw CLI. Voer eenmalig 'bw login' uit (en eerst 'bw config server <url>' voor Vaultwarden).",
     locked:"Kluis vergrendeld.", unlocked:"Kluis ontgrendeld."}[bw.status] || ("Status: "+(bw.status||"?"));
   $("#bwstatus").textContent = t + (bw.server ? "  Server: " + bw.server : "") + (bw.gebruiker ? "  (" + bw.gebruiker + ")" : "");
-  $("#instellingen").innerHTML = `Naam: <b>${esc(STATUS.naam||"(niet ingesteld)")}</b><br>
-    Eigen adressen: ${esc((STATUS.eigen_adressen||[]).join(", ")||"(niet ingesteld)")}<br>
-    Thunderbird-profielen: ${esc((STATUS.thunderbird_profielen||[]).join(" | ")||"geen gevonden")}<br>
+  $("#instellingen").innerHTML = `Thunderbird-profielen: ${esc((STATUS.thunderbird_profielen||[]).join(" | ")||"geen gevonden")}<br>
     IMAP-accounts: ${esc((STATUS.imap||[]).join(", ")||"geen")}<br>
     Laatste scan: ${esc(STATUS.laatste_scan||"nog nooit")}<br>HIBP-sleutel: ${STATUS.hibp_sleutel?"ja":"nee"}`;
 }
@@ -391,7 +407,7 @@ async function avgDialoog(x){
       van:$("#avgvan").value, aan:$("#avgaan").value, extra:$("#avgextra").value});
     const t = $("#avgtekst").value; return {...r, tekst:t,
       mailto:`mailto:${encodeURIComponent($("#avgaan").value)}?subject=${encodeURIComponent(r.onderwerp)}&body=${encodeURIComponent(t)}`}; };
-  $("#avgmail").onclick = async () => { const r = await huidig(); location.href = r.mailto; };
+  $("#avgmail").onclick = async () => { const r = await huidig(); if (ANDROID) ANDROID.open(r.mailto); else location.href = r.mailto; };
   $("#avgeml").onclick = async () => { const r = await api("/api/avg", {domein:x.domein, soort:$("#avgsoort").value, taal:$("#avgtaal").value,
       van:$("#avgvan").value, aan:$("#avgaan").value, extra:$("#avgextra").value, tekst:$("#avgtekst").value}); download(r.download); };
   $("#avgklaar").onclick = async () => { await api("/api/actie", {domein:x.domein, status:"avg_verstuurd"}); dlg.close(); laadOverzicht(); };
@@ -471,7 +487,7 @@ function wwDialoog(i){
   $("#wwgen").onclick = async () => { $("#wweigen").value = ""; const r = await api("/api/bw/genereer", {lengte:+$("#wwlen").value, symbolen:$("#wwsym").checked}); zet(r.wachtwoord, []); };
   let tm; $("#wweigen").oninput = () => { clearTimeout(tm); const w = $("#wweigen").value; if (!w) return zet("", []);
     tm = setTimeout(async () => { const r = await api("/api/bw/controleer", {id:i.id, wachtwoord:w}); zet(w, r.waarschuwingen); }, 400); };
-  $("#wwkopie").onclick = () => { if (huidig) navigator.clipboard.writeText(huidig).then(()=>meld("Gekopieerd. Wordt na 60 s uit het klembord gehaald (als dit venster open is).")); setTimeout(()=>navigator.clipboard.writeText("").catch(()=>{}), 60000); };
+  $("#wwkopie").onclick = () => { if (huidig) kopieer(huidig).then(()=>meld("Gekopieerd. Wordt na 60 s uit het klembord gehaald (als dit venster open is).")); setTimeout(()=>{ try { kopieer("").catch(()=>{}); } catch(e){} }, 60000); };
   $("#wwsla").onclick = async () => { if (!huidig || !bevestigd) return;
     const r = await api("/api/bw/opslaan", {id:i.id, wachtwoord:huidig}); if (r.fout) return meld(r.fout, 6000);
     meld("Opgeslagen in Bitwarden. Wijzig het nu ook op de site."); $("#wwsla").disabled = true; $("#wwsla").textContent = "Opgeslagen ✓"; };
@@ -507,6 +523,19 @@ $("#wordeml").onclick = async () => {
   if (r.fout) return meld(r.fout); download(r.download);
 };
 
+async function laadConfig(){
+  const c = await api("/api/config"); if (c.fout) return;
+  $("#c_naam").value = c.naam||""; $("#c_adressen").value = (c.eigen_adressen||[]).join("\n");
+  $("#c_hibp").value = c.hibp_api_sleutel||""; $("#c_tb").value = c.thunderbird_profiel||""; $("#c_bw").value = c.bw_pad||"";
+  $("#c_pad").textContent = "Bewaard in: " + c.config_pad;
+  if (!c.naam || !(c.eigen_adressen||[]).length) { meld("Welkom! Vul eerst je naam en mailadressen in bij Instellingen.", 7000);
+    document.querySelector('nav button[data-tab=help]').click(); }
+}
+$("#c_opslaan").onclick = async () => {
+  const r = await api("/api/config", {naam:$("#c_naam").value, eigen_adressen:$("#c_adressen").value, hibp_api_sleutel:$("#c_hibp").value,
+    thunderbird_profiel:$("#c_tb").value, bw_pad:$("#c_bw").value});
+  meld(r.fout || "Opgeslagen."); laadStatus(); laadConfig();
+};
 $("#overknop").onclick = () => toon(`<div class="credits"><img src="/static/wapen.png" alt="Wapen ENDLESS">
   <div><h2>Schoonschip</h2><div class="klein">Versie {{VERSIE}}</div>
   <p>Een <b>Endless</b>-productie<br>door Joris Zuijdervliet</p>
@@ -514,7 +543,7 @@ $("#overknop").onclick = () => toon(`<div class="credits"><img src="/static/wape
   <p class="klein">Met dank aan: Have I Been Pwned (Troy Hunt) · Bitwarden &amp; Vaultwarden · Thunderbird · mammoth · Flask ·
   lettertype Barlow Semi Condensed (SIL Open Font License)</p>
   <p><a href="https://github.com/Endless1977/Schoonship" target="_blank" rel="noopener noreferrer">github.com/Endless1977/Schoonship</a></p></div></div>`);
-laadStatus(); laadOverzicht();
+laadStatus(); laadOverzicht(); laadConfig();
 </script>
 </body>
 </html>

@@ -25,16 +25,26 @@ Een Endless-productie. Privacy-opruimer voor je mail, accounts en wachtwoorden. 
 
 Alles wat de scan oplevert staat in de map `data/` en blijft daar. De webinterface krijgt nooit wachtwoorden te zien, alleen de uitkomst van de controles.
 
-## Installeren op Windows
+## Installeren
 
-1. Installeer **Python 3.11 of nieuwer** (python.org; vink "Add to PATH" aan).
-2. Installeer de **Bitwarden CLI**: `winget install Bitwarden.CLI`
-   - Eenmalig, voor Vaultwarden: `bw config server https://jouw-vaultwarden-adres`
-   - Daarna eenmalig inloggen: `bw login`
-3. Dubbelklik **Start-Schoonschip.bat**. De eerste keer worden de onderdelen geïnstalleerd en wordt `config.json` aangemaakt.
-4. Vul in `config.json` je naam en je eigen mailadressen in en start opnieuw. De browser opent op http://127.0.0.1:8765.
+Download de bestanden bij de nieuwste [Release](https://github.com/Endless1977/Schoonship/releases/latest).
 
-De interface heeft de bekende Endless-stijl: neon-blauw met oranje accenten. Het lettertype zit in de app zelf, dus er wordt niets van Google Fonts geladen. Onder de knop **Over** (rechtsboven, met het wapen) staan de credits.
+**Windows:** download `Schoonschip-Setup-x.x.exe` en dubbelklik erop. Beheerdersrechten zijn niet nodig.
+- De Bitwarden CLI zit er al in. Vink tijdens de installatie *Thunderbird installeren* aan als je Thunderbird nog niet hebt.
+- Start Schoonschip via de snelkoppeling met het wapen. Er opent een venster (laat dat open zolang je de app gebruikt) en de app zelf opent in je browser.
+- De eerste keer vul je bij **Instellingen** je naam en al je mailadressen in.
+- Voor Vaultwarden: open eenmalig een opdrachtprompt en typ
+  `"%LOCALAPPDATA%\Programs\Schoonschip\bw\bw.exe" config server https://jouw-vaultwarden`
+  en daarna `... bw.exe login`.
+- Windows SmartScreen kan waarschuwen omdat de installer niet commercieel ondertekend is. Klik dan op *Meer info → Toch uitvoeren*.
+
+**Android:** download `Schoonschip-x.x.apk` op je telefoon en open het bestand. Sta één keer *installeren uit onbekende bron* toe.
+- De app werkt samen met Schoonschip op je Raspberry Pi: plak bij de eerste keer het koppel-adres dat de Pi-installatie liet zien.
+- Via het menu rechtsboven kun je de pagina vernieuwen of de koppeling wijzigen.
+
+**Raspberry Pi:** zie [INSTALLATIE-PI.md](INSTALLATIE-PI.md). Die stappen voert Claude terminal voor je uit. Alleen je mailwachtwoord typ je zelf.
+
+**Zelf draaien vanaf de broncode** (ontwikkelaars): `pip install -r requirements.txt`, daarna `python schoonschip.py`.
 
 ## Thunderbird instellen (in plaats van Outlook)
 
@@ -47,33 +57,13 @@ De interface heeft de bekende Endless-stijl: neon-blauw met oranje accenten. Het
 
 Let op: zolang je mail op een @outlook.com-adres binnenkomt, staat die ook bij Microsoft. Het nieuwe adres op het domein van je broer voeg je later als IMAP-account toe (in Thunderbird en in `config.json`).
 
-## config.json
+## Instellingen
 
-| Instelling | Uitleg |
-|---|---|
-| `naam` | Komt onder AVG-verzoeken te staan. |
-| `eigen_adressen` | Al je mailadressen. Eigen verstuurde mail wordt overgeslagen, en de adressen worden gebruikt in AVG-verzoeken en voor de HIBP-check. |
-| `bronnen.thunderbird` | `true` = Thunderbird-profiel automatisch zoeken. |
-| `bronnen.thunderbird_profiel` | Optioneel een vast pad naar je profielmap. |
-| `bronnen.mbox_bestanden` | Optioneel losse .mbox-exports. |
-| `bronnen.imap` | IMAP-accounts (read-only). Het wachtwoord staat nooit in de config, maar in een omgevingsvariabele (`wachtwoord_env`). |
-| `hibp_api_sleutel` | Optioneel, betaald. Alleen nodig om je e-mailadressen automatisch in datalekken op te zoeken. |
-| `bw_pad` | Optioneel pad naar `bw.exe` als die niet gevonden wordt. |
-| `web.lan_token` / `web.toegestane_hosts` | Alleen nodig voor gebruik in je netwerk (Pi). |
+De meeste instellingen pas je aan in de app zelf (tabblad **Instellingen**). Ze staan in `config.json`: op Windows in `%APPDATA%\Schoonschip`, op de Pi in de programmamap. Alleen voor IMAP-accounts en netwerktoegang gebruik je het bestand of de Pi-scripts. Het wachtwoord van een IMAP-account staat nooit in `config.json`, maar in een omgevingsvariabele (`wachtwoord_env`). Op de Pi regelt `pi-mailaccount.sh` dat voor je.
 
-## Raspberry Pi (Pi-Crunsher): nachtelijke scan + bereikbaar vanaf je telefoon
+## Raspberry Pi
 
-```bash
-cd /mnt/ssd && git clone https://github.com/Endless1977/Schoonship.git Schoonschip && cd Schoonschip
-bash deploy-pi.sh
-```
-
-- Zet in `config.json` je IMAP-accounts, een lang `web.lan_token` (bijv. de uitvoer van `openssl rand -hex 24`) en bij `web.toegestane_hosts` het IP-adres of de naam van de Pi.
-- Zet de IMAP-wachtwoorden in `geheimen.env` (alleen leesbaar voor jou).
-- `sudo systemctl enable --now schoonschip`
-- Open op je telefoon of pc eenmalig `http://<pi-ip>:8765/login?token=<lan_token>`. Daarna onthoudt de browser dat je ingelogd bent.
-- Elke nacht om 03:17 wordt nieuwe mail gescand (alleen nieuwe berichten).
-- Op de Pi kan Schoonschip niet bij je Thunderbird op de pc. Daar werkt het alleen met IMAP-accounts, zoals het domein van je broer.
+Zie [INSTALLATIE-PI.md](INSTALLATIE-PI.md).
 
 ### Vaultwarden op de Pi (je eigen Bitwarden-server)
 
@@ -93,11 +83,11 @@ services:
 
 Bestaande wachtwoorden overzetten: exporteer ze uit je browser (Chrome/Edge: *Wachtwoorden > Exporteren*, als CSV) en importeer ze in de Bitwarden-webkluis. **Verwijder het CSV-bestand daarna meteen**, want daarin staan al je wachtwoorden leesbaar. Zet daarna het opslaan van wachtwoorden in je browser uit.
 
-## Android
+## Android: overige apps
 
 - **Mail**: Thunderbird voor Android (Play Store / F-Droid).
 - **Wachtwoorden**: de Bitwarden-app, met bij het inloggen *Zelf gehost* en het adres van je Vaultwarden. Zet automatisch invullen aan via *Instellingen > Wachtwoorden*.
-- **Schoonschip**: open de webinterface van de Pi in je browser (zie hierboven).
+- **Schoonschip**: de APK uit de Release (zie Installeren).
 
 ## Werkwijze voor "eens en voor altijd opgeruimd"
 

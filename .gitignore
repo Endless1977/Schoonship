@@ -3,3 +3,12 @@ data/
 __pycache__/
 *.pyc
 .venv/
+geheimen.env*
+dist/
+build/
+*.log
+android/.gradle/
+android/app/build/
+android/build/
+android/release.jks
+android/local.properties

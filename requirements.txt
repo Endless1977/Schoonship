@@ -2,3 +2,4 @@ flask>=3.0
 requests>=2.31
 mammoth>=1.6
 tldextract>=5.0
+waitress>=3.0

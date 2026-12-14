@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import argparse
 import hmac
+import os
+import socket
 import io
 import json
 import secrets
@@ -22,16 +24,24 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
+import re
+
 import requests
 from flask import Flask, Response, abort, jsonify, make_response, request, send_file
 
 from core import analyse, brieven, mailbronnen
 from core.wachtwoorden import Bitwarden, BitwardenFout, Hibp, audit, genereer, sterkte, wijzig_url
 
-MAP = Path(__file__).resolve().parent
-DATA = MAP / "data"
-CONFIG_PAD = MAP / "config.json"
-VERSIE = "1.0"
+BEVROREN = getattr(sys, "frozen", False)  # True in de Windows-installatie (PyInstaller)
+# RES = programmabestanden (web/), GEBRUIKER = jouw instellingen en scanresultaten
+RES = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+if BEVROREN:
+    GEBRUIKER = Path(os.environ.get("APPDATA") or Path.home()) / "Schoonschip"
+else:
+    GEBRUIKER = Path(__file__).resolve().parent
+DATA = GEBRUIKER / "data"
+CONFIG_PAD = GEBRUIKER / "config.json"
+VERSIE = "1.1"
 
 STANDAARD_CONFIG = {
     "naam": "",
@@ -60,6 +70,20 @@ def bewaar_json(pad: Path, data) -> None:
     tmp = pad.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(pad)
+
+
+def meegeleverde_bw() -> str | None:
+    """De installer zet bw.exe naast het programma (map bw\\)."""
+    kandidaat = Path(sys.executable).parent / "bw" / "bw.exe"
+    return str(kandidaat) if BEVROREN and kandidaat.exists() else None
+
+
+def poort_in_gebruik(host: str, poort: int) -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1" if host in ("0.0.0.0", "::") else host, poort), timeout=0.5):
+            return True
+    except OSError:
+        return False
 
 
 def laad_config() -> dict:
@@ -136,11 +160,11 @@ class Scanner:
 # ---------------------------------------------------------------- web
 
 def maak_app(cfg: dict, host: str) -> Flask:
-    app = Flask(__name__, static_folder=str(MAP / "web" / "static"), static_url_path="/static")
+    app = Flask(__name__, static_folder=str(RES / "web" / "static"), static_url_path="/static")
     app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024
     token = secrets.token_urlsafe(24)
     scanner = Scanner()
-    bw = Bitwarden(cfg.get("bw_pad") or None)
+    bw = Bitwarden(cfg.get("bw_pad") or meegeleverde_bw())
     hibp = Hibp(cfg.get("hibp_api_sleutel"))
     downloads: dict[str, tuple[str, bytes, str]] = {}
     laatste_audit: dict = {}
@@ -181,7 +205,7 @@ def maak_app(cfg: dict, host: str) -> Flask:
 
     @app.get("/")
     def index():
-        html = (MAP / "web" / "index.html").read_text(encoding="utf-8")
+        html = (RES / "web" / "index.html").read_text(encoding="utf-8")
         html = html.replace("{{TOKEN}}", token).replace("{{VERSIE}}", VERSIE)
         return Response(html, mimetype="text/html")
 
@@ -202,6 +226,37 @@ def maak_app(cfg: dict, host: str) -> Flask:
             "laatste_scan": ov.get("gescand_op"), "hibp_sleutel": bool(cfg.get("hibp_api_sleutel")),
             "bitwarden": bw.status() | {"ontgrendeld": bool(bw.sessie)},
         })
+
+    @app.get("/api/config")
+    def config_lezen():
+        return jsonify({"naam": cfg.get("naam", ""), "eigen_adressen": cfg.get("eigen_adressen", []),
+                        "hibp_api_sleutel": "********" if cfg.get("hibp_api_sleutel") else "",
+                        "thunderbird_profiel": cfg["bronnen"].get("thunderbird_profiel", ""),
+                        "bw_pad": cfg.get("bw_pad", ""), "config_pad": str(CONFIG_PAD), "data_pad": str(DATA)})
+
+    @app.post("/api/config")
+    def config_opslaan():
+        d = _json()
+        bestand = laad_json(CONFIG_PAD, {})
+        if "naam" in d:
+            cfg["naam"] = bestand["naam"] = str(d["naam"]).strip()[:120]
+        if "eigen_adressen" in d:
+            adressen = d["eigen_adressen"]
+            if isinstance(adressen, str):
+                adressen = re.split(r"[\s,;]+", adressen)
+            adressen = sorted({a.strip().lower() for a in adressen if "@" in a})
+            cfg["eigen_adressen"] = bestand["eigen_adressen"] = adressen
+        if d.get("hibp_api_sleutel") and d["hibp_api_sleutel"] != "********":
+            cfg["hibp_api_sleutel"] = bestand["hibp_api_sleutel"] = d["hibp_api_sleutel"].strip()
+            hibp.api_sleutel = cfg["hibp_api_sleutel"]
+        if "thunderbird_profiel" in d:
+            cfg["bronnen"]["thunderbird_profiel"] = str(d["thunderbird_profiel"]).strip()
+            bestand.setdefault("bronnen", {})["thunderbird_profiel"] = cfg["bronnen"]["thunderbird_profiel"]
+        if "bw_pad" in d:
+            cfg["bw_pad"] = bestand["bw_pad"] = str(d["bw_pad"]).strip()
+            bw.bw = cfg["bw_pad"] or meegeleverde_bw() or bw.bw
+        bewaar_json(CONFIG_PAD, bestand)
+        return jsonify({"ok": True})
 
     @app.post("/api/scan")
     def start_scan():
@@ -430,10 +485,10 @@ def main():
     ap.add_argument("--poort", type=int)
     ap.add_argument("--geen-browser", action="store_true")
     args = ap.parse_args()
-    cfg = laad_config()
     if not CONFIG_PAD.exists():
-        print("Let op: geen config.json gevonden, ik gebruik standaardinstellingen "
-              "(kopieer config.voorbeeld.json naar config.json).")
+        bewaar_json(CONFIG_PAD, {"naam": "", "eigen_adressen": []})
+        print(f"Nieuwe instellingen aangemaakt in {CONFIG_PAD} (in te vullen via Instellingen in de app).")
+    cfg = laad_config()
 
     if args.scan:
         ov = Scanner().scan(cfg)
@@ -449,12 +504,24 @@ def main():
             sys.exit("Voor gebruik in het netwerk moet web.lan_token (min. 16 tekens) in config.json staan.")
         if not cfg["web"].get("toegestane_hosts"):
             sys.exit("Zet het IP-adres/de naam van dit apparaat in web.toegestane_hosts in config.json.")
-    app = maak_app(cfg, host)
     url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{poort}/"
-    print(f"Schoonschip {VERSIE} draait op {url}  (Ctrl+C om te stoppen)")
+    if poort_in_gebruik(host, poort):
+        print("Schoonschip draait al; ik open alleen de browser.")
+        if not args.geen_browser:
+            webbrowser.open(url)
+        return
+    app = maak_app(cfg, host)
+    if BEVROREN and os.name == "nt":
+        os.system("title Schoonschip - sluit dit venster om te stoppen")
+    print(f"Schoonschip {VERSIE} draait op {url}")
+    print("Laat dit venster open zolang je Schoonschip gebruikt. Sluiten = stoppen.")
     if not args.geen_browser and host in ("127.0.0.1", "localhost"):
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    app.run(host=host, port=poort, debug=False, threaded=True)
+    try:
+        from waitress import serve  # nette, stabiele webserver
+        serve(app, host=host, port=poort, threads=8, ident="Schoonschip")
+    except ImportError:
+        app.run(host=host, port=poort, debug=False, threaded=True)
 
 
 if __name__ == "__main__":
