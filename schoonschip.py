@@ -86,6 +86,14 @@ def poort_in_gebruik(host: str, poort: int) -> bool:
         return False
 
 
+def is_schoonschip(poort: int) -> bool:
+    try:
+        r = requests.get(f"http://127.0.0.1:{poort}/ping", timeout=2, proxies={"http": None, "https": None})
+        return r.ok and r.text.startswith("Schoonschip")
+    except requests.RequestException:
+        return False
+
+
 def laad_config() -> dict:
     cfg = json.loads(json.dumps(STANDAARD_CONFIG))
     eigen = laad_json(CONFIG_PAD, {})
@@ -178,6 +186,8 @@ def maak_app(cfg: dict, host: str) -> Flask:
         hostnaam = request.host.rsplit(":", 1)[0] if not request.host.startswith("[") else request.host.split("]")[0] + "]"
         if hostnaam not in toegestaan:
             abort(403, "Onbekende host. Voeg hem toe aan web.toegestane_hosts in config.json.")
+        if request.path == "/ping":
+            return None
         if lan and request.path != "/login":
             if not hmac.compare_digest(request.cookies.get("ss_toegang", ""), lan_token):
                 return Response("Niet ingelogd. Open /login?token=...", 401)
@@ -192,6 +202,10 @@ def maak_app(cfg: dict, host: str) -> Flask:
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["Cache-Control"] = "no-store"
         return resp
+
+    @app.get("/ping")
+    def ping():
+        return Response("Schoonschip", mimetype="text/plain")
 
     @app.get("/login")
     def login():
@@ -506,10 +520,13 @@ def main():
             sys.exit("Zet het IP-adres/de naam van dit apparaat in web.toegestane_hosts in config.json.")
     url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{poort}/"
     if poort_in_gebruik(host, poort):
-        print("Schoonschip draait al; ik open alleen de browser.")
-        if not args.geen_browser:
-            webbrowser.open(url)
-        return
+        if is_schoonschip(poort):
+            print("Schoonschip draait al; ik open alleen de browser.")
+            if not args.geen_browser:
+                webbrowser.open(url)
+            return
+        sys.exit(f"Poort {poort} is al in gebruik door een ander programma. "
+                 f"Kies een andere poort in {CONFIG_PAD} (web.poort) of start met --poort.")
     app = maak_app(cfg, host)
     if BEVROREN and os.name == "nt":
         os.system("title Schoonschip - sluit dit venster om te stoppen")

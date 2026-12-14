@@ -6,7 +6,7 @@
 set -euo pipefail
 MAP="$(cd "$(dirname "$0")" && pwd)"
 cd "$MAP"
-POORT="${SCHOONSCHIP_POORT:-8765}"
+POORT="${SCHOONSCHIP_POORT:-}"   # leeg = poort uit config.json houden (standaard 8765)
 GEBRUIKER="$(id -un)"
 
 echo "==> Benodigde pakketten controleren"
@@ -32,7 +32,30 @@ pad = Path("config.json")
 cfg = json.loads(pad.read_text(encoding="utf-8")) if pad.exists() else {"naam": "", "eigen_adressen": [], "bronnen": {"thunderbird": False, "imap": []}}
 web = cfg.setdefault("web", {})
 web["host"] = "0.0.0.0"
-web["poort"] = int(sys.argv[1])
+if sys.argv[1]:
+    web["poort"] = int(sys.argv[1])
+web.setdefault("poort", 8765)
+
+def bezet(p):
+    try:
+        socket.create_connection(("127.0.0.1", p), timeout=0.5).close()
+        return True
+    except OSError:
+        return False
+
+def is_schoonschip(p):
+    import urllib.request
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        return opener.open(f"http://127.0.0.1:{p}/ping", timeout=2).read().startswith(b"Schoonschip")
+    except Exception:
+        return False
+
+p = int(web["poort"])
+while bezet(p) and not is_schoonschip(p):
+    print(f"   Poort {p} is bezet door een ander programma, ik probeer {p + 1}")
+    p += 1
+web["poort"] = p
 if len(web.get("lan_token") or "") < 16:
     web["lan_token"] = secrets.token_urlsafe(24)
 hosts = set(web.get("toegestane_hosts") or [])
@@ -95,6 +118,7 @@ sleep 3
 
 if systemctl is-active -q schoonschip.service; then STATUS="draait"; else STATUS="NIET gestart (zie: journalctl -u schoonschip -n 50)"; fi
 TOKEN="$(.venv/bin/python -c 'import json;print(json.load(open("config.json"))["web"]["lan_token"])')"
+POORT="$(.venv/bin/python -c 'import json;print(json.load(open("config.json"))["web"]["poort"])')"
 IP="$(hostname -I | awk '{print $1}')"
 echo
 echo "================================================================"

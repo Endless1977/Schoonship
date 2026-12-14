@@ -37,14 +37,14 @@ Je installeert Schoonschip op deze Raspberry Pi. Werk deze stappen in volgorde a
 
 **Stap 2 – Code ophalen.**
 - Bestaat `$MAP/.git` al, dan: `git -C "$MAP" pull --ff-only`.
-- Zo niet: `git clone https://github.com/Endless1977/Schoonship.git "$MAP"`.
+- Zo niet: `git clone https://github.com/Endless1977/Schoonship.git "$MAP"`. Is de bovenliggende map van root (zoals `/mnt/ssd`), maak `$MAP` dan eerst aan met `sudo mkdir -p "$MAP" && sudo chown "$USER": "$MAP"`.
 
 **Stap 3 – Installeren.** Voer uit: `cd "$MAP" && bash deploy-pi.sh`. Het script vraagt om `sudo` voor de systemd-diensten. Lukt `sudo` niet zonder wachtwoord, vraag de gebruiker dan om de opdracht zelf in een terminal uit te voeren.
 
 **Stap 4 – Controleren.**
 - `systemctl is-active schoonschip` moet `active` geven.
 - `systemctl list-timers schoonschip-scan.timer` moet de nachtelijke scan tonen.
-- `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8765/login` moet `401` geven: de server draait en vraagt om de toegangssleutel. Dat is goed.
+- `curl -s http://127.0.0.1:<poort>/ping` moet `Schoonschip` geven. De poort staat in `config.json` bij `web.poort` (standaard 8765). Als die bezet was door een ander programma, kiest het script zelf de volgende vrije poort.
 - Gaat er iets mis: bekijk `journalctl -u schoonschip -n 50 --no-pager`, los het op en draai `deploy-pi.sh` opnieuw.
 
 **Stap 5 – Afronden.** Laat de gebruiker het **koppel-adres** zien dat het script aan het eind toont. Leg in twee zinnen uit:
