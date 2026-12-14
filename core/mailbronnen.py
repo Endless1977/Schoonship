@@ -50,23 +50,56 @@ def _klein(headers) -> dict:
 
 # ---------------------------------------------------------------- Thunderbird
 
+def _profielen_uit_ini(basis: Path) -> list[Path]:
+    """Lees profiles.ini (ook profielen op een andere schijf/map)."""
+    import configparser
+    ini = basis / "profiles.ini"
+    if not ini.is_file():
+        return []
+    cp = configparser.ConfigParser()
+    try:
+        cp.read(ini, encoding="utf-8")
+    except Exception:
+        return []
+    uit = []
+    for sectie in cp.sections():
+        pad = cp.get(sectie, "Path", fallback="")
+        if pad:
+            uit.append(basis / pad if cp.get(sectie, "IsRelative", fallback="1") == "1" else Path(pad))
+    return uit
+
+
 def thunderbird_profielen() -> list[Path]:
-    """Zoek Thunderbird-profielen op Windows, Linux en macOS."""
+    """Zoek Thunderbird-profielen op Windows (ook Microsoft Store-versie), Linux en macOS."""
     kandidaten = []
     appdata = os.environ.get("APPDATA")
     if appdata:
         kandidaten.append(Path(appdata) / "Thunderbird" / "Profiles")
+        kandidaten += _profielen_uit_ini(Path(appdata) / "Thunderbird")
+    lokaal = os.environ.get("LOCALAPPDATA")
+    if lokaal and (Path(lokaal) / "Packages").is_dir():
+        for pkg in (Path(lokaal) / "Packages").glob("Mozilla.Thunderbird*"):
+            store = pkg / "LocalCache" / "Roaming" / "Thunderbird"
+            kandidaten.append(store / "Profiles")
+            kandidaten += _profielen_uit_ini(store)
     thuis = Path.home()
     kandidaten += [thuis / ".thunderbird", thuis / "snap/thunderbird/common/.thunderbird",
                    thuis / ".var/app/org.mozilla.Thunderbird/.thunderbird",
                    thuis / "Library/Thunderbird/Profiles"]
+    def is_profiel(p: Path) -> bool:
+        return p.is_dir() and ((p / "ImapMail").is_dir() or (p / "Mail").is_dir())
+
     profielen = []
     for basis in kandidaten:
-        if basis.is_dir():
-            for p in basis.iterdir():
-                if p.is_dir() and ((p / "ImapMail").is_dir() or (p / "Mail").is_dir()):
-                    profielen.append(p)
-    return profielen
+        if is_profiel(basis):
+            profielen.append(basis)
+        elif basis.is_dir():
+            profielen += [p for p in basis.iterdir() if is_profiel(p)]
+    uniek = []
+    for p in profielen:
+        if p.resolve() not in [u.resolve() for u in uniek]:
+            uniek.append(p)
+    return uniek
 
 
 def _is_mbox(pad: Path) -> bool:

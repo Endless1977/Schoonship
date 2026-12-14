@@ -119,6 +119,7 @@ def bouw_overzicht(berichten, eigen_adressen: set[str] | None = None) -> dict:
     sites: dict[str, dict] = {}
     namen: dict[str, Counter] = defaultdict(Counter)
     totaal = 0
+    eigen_overgeslagen = 0
     ontvangers_gezien: Counter = Counter()
 
     for b in berichten:
@@ -134,6 +135,7 @@ def bouw_overzicht(berichten, eigen_adressen: set[str] | None = None) -> dict:
                 dom = hoofddomein(lid.group(1)) or dom
         ontvangers = _ontvangers(h)
         if adres in eigen_adressen:
+            eigen_overgeslagen += 1
             continue  # eigen verstuurde mail
         totaal += 1
         ontvangers_gezien.update(ontvangers)
@@ -191,7 +193,7 @@ def bouw_overzicht(berichten, eigen_adressen: set[str] | None = None) -> dict:
     lijst.sort(key=lambda x: (-x["aantal"], x["domein"]))
     for item in lijst:
         item["advies"] = advies(item)
-    return {"totaal_berichten": totaal, "sites": lijst,
+    return {"totaal_berichten": totaal, "eigen_overgeslagen": eigen_overgeslagen, "sites": lijst,
             "ontvangers": ontvangers_gezien.most_common(20)}
 
 

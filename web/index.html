@@ -300,7 +300,7 @@ $("#scanknop").onclick = async () => {
   $("#scanknop").disabled = true;
   const t = setInterval(async () => {
     const v = await api("/api/scan/voortgang");
-    $("#scanmelding").textContent = `${v.melding} - ${v.teller} berichten` + (v.fouten.length ? "  |  " + v.fouten.join("; ") : "");
+    $("#scanmelding").textContent = (v.bezig ? `${v.melding} - ${v.teller} berichten` : v.melding) + (v.fouten.length ? "  |  " + v.fouten.join("; ") : "");
     $("#scanbalk").style.width = v.bezig ? (30 + (v.teller/50 % 60)) + "%" : "100%";
     if (!v.bezig) { clearInterval(t); $("#scanknop").disabled = false; laadOverzicht(); laadStatus(); }
   }, 700);

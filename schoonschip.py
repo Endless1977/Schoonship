@@ -41,7 +41,7 @@ else:
     GEBRUIKER = Path(__file__).resolve().parent
 DATA = GEBRUIKER / "data"
 CONFIG_PAD = GEBRUIKER / "config.json"
-VERSIE = "1.1"
+VERSIE = "1.2"
 
 STANDAARD_CONFIG = {
     "naam": "",
@@ -121,7 +121,8 @@ class Scanner:
             profielen = ([Path(bronnen["thunderbird_profiel"])] if bronnen.get("thunderbird_profiel")
                          else mailbronnen.thunderbird_profielen())
             if not profielen:
-                self.fouten.append("Geen Thunderbird-profiel gevonden.")
+                self.fouten.append("Geen Thunderbird-mail gevonden op deze computer. Open Thunderbird, voeg je "
+                                   "mailaccount(s) toe en wacht tot de mail binnen is; scan daarna opnieuw.")
             for p in profielen:
                 self.melding = f"Thunderbird: {p.name}"
                 yield from mailbronnen.lees_thunderbird(p)
@@ -160,6 +161,8 @@ class Scanner:
             overzicht["fouten"] = self.fouten
             bewaar_json(DATA / "overzicht.json", overzicht)
             self.melding = f"Klaar: {overzicht['totaal_berichten']} berichten, {len(overzicht['sites'])} afzenders"
+            if overzicht.get("eigen_overgeslagen"):
+                self.melding += f" ({overzicht['eigen_overgeslagen']} eigen mails overgeslagen)"
             return overzicht
         finally:
             self.bezig = False
